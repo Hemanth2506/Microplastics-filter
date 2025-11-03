@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PureFlow - Microplastics Dashboard</title>
+<style>
+:root {
+  --green: #21ae59;
+  --blue: #2176ae;
+  --bg-light: #f5f8fa;
+  --bg-dark: #161b22;
+  --card-bg-light: #fff;
+  --card-bg-dark: #24292f;
+  --nav-bg-light: #eaf5ef;
+  --nav-bg-dark: #222b33;
+  --text-light: #222;
+  --text-dark: #d9e5f1;
+  --shadow-light: 0 2px 16px #2176ae22;
+  --shadow-dark: 0 2px 20px #21ae5988;
+}
+body {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  margin: 0; padding: 0;
+  background: var(--bg-light);
+  color: var(--text-light);
+  transition: background 0.3s, color 0.3s;
+}
+/* Auth container */
+.auth-box-container {
+  background: linear-gradient(135deg, #21ae59, #2176ae);
+  display: flex; justify-content: center; align-items: center;
+  height: 100vh; width: 100%;
+  position: absolute; top: 0; left: 0;
+  z-index: 1000;
+  overflow: hidden;
+}
+.auth-logo-name {
+  position: absolute;
+  top: 1.25rem;
+  left: 1rem;
+  font-weight: bold;
+  font-size: 1.8em;
+  color: white;
+  z-index: 1001;
+}
+.auth-box {
+  background: #fff;
+  padding: 2rem;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow-light);
+  text-align: center;
+}
+.auth-box h2 { margin-bottom: 1rem; color: var(--blue); }
+.auth-box input {
+  width: 100%;
+  padding: 0.8rem;
+  margin: 0.5rem 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.auth-box button {
+  background: var(--green);
+  color: #fff; border: none;
+  padding: 0.8rem;
+  width: 100%;
+  margin-top: 1rem;
+  font-size: 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.auth-box button:hover { background: var(--blue); }
+.auth-box p { margin-top: 1rem; }
+.auth-box a {
+  color: var(--blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+/* Dashboard styles */
+header { background: var(--green); color:white; padding:1.2rem 1rem 0.7rem; text-align:center; position:relative; box-shadow: var(--shadow-light);}
+header .logo { position: absolute; left: 1rem; top: 1.25rem; font-weight: bold; font-size: 1.2em; }
+nav ul { display:flex; justify-content:center; background: var(--nav-bg-light); gap:1.5rem; margin:0.5rem 0 1rem; padding:0; list-style:none;}
+nav a { text-decoration:none; color: var(--blue); font-weight:600; padding:0.3rem 0.9rem; border-radius:4px; transition: background-color 0.2s;}
+nav a:hover { background: var(--blue); color:#fff;}
+#theme-toggle { position:absolute; top:1.25rem; right:1rem; background:none; border:none; font-size:1.6rem; cursor:pointer; color:white;}
+/* Removed #logout-btn from header */
+/* #logout-btn { position:absolute; top:1.25rem; right:5rem; background:none; border:none; font-size:1rem; cursor:pointer; color:white; font-weight: 600;}
+#logout-btn:hover { text-decoration: underline; } */
+main { max-width:1100px; margin:2rem auto 4rem; padding:0 1rem;}
+.cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:2rem 1.5rem; margin-bottom:3rem;}
+.card { background: var(--card-bg-light); box-shadow: var(--shadow-light); border-radius:14px; padding:2rem 1.2rem; text-align:center; transition: transform 0.2s, box-shadow 0.3s;}
+.card:hover { transform: scale(1.05); box-shadow: var(--shadow-dark);}
+.card h2 { margin:0 0 0.5rem 0; font-weight:700; font-size:1.6rem;}
+.card span.value { font-size:2.8rem; font-weight:700; color: var(--green); display:block; margin:0.25rem 0 0.3rem;}
+.card small { color:#666;}
+h2.section-title { font-weight:700; color:var(--blue); margin-bottom:1rem; text-align:center; font-size:1.8rem;}
+.progress-bar-bg { width:90%; max-width:500px; background:#e6e6e6; border-radius:30px; margin:1rem auto 1.8rem; padding:6px;}
+.progress-bar { width:80%; height:28px; background: linear-gradient(90deg,var(--green),var(--blue)); border-radius:30px; color:#fff; font-weight:700; line-height:28px; padding-left:1rem; transition: width 0.7s ease-in-out; user-select:none;}
+button.sim-btn { display:block; margin:1rem auto 0; padding:0.8rem 2.2rem; background: var(--blue); color:white; font-size:1.1rem; font-weight:600; border:none; border-radius:25px; cursor:pointer; box-shadow:0 4px 14px #2176ae88; transition: background-color 0.3s;}
+button.sim-btn:hover { background: var(--green); box-shadow:0 6px 20px #21ae5999;}
+footer { text-align:center; font-size:0.95rem; color:#666; padding:1.2rem 0; border-top:1px solid #ccc;}
+#layerChart, #purifierLevelChart { max-width:100%; margin:0 auto; background: var(--card-bg-light); border-radius:14px; box-shadow:var(--shadow-light); padding:1.5rem; margin-top: 2rem;}
+body.dark { background: var(--bg-dark); color: var(--text-dark);}
+body.dark header { background: var(--blue);}
+body.dark nav a { color: var(--text-dark);}
+body.dark nav a:hover { background: var(--green); color: var(--bg-dark);}
+body.dark .card { background: var(--card-bg-dark); box-shadow: var(--shadow-dark);}
+body.dark .progress-bar-bg { background: #2f2f34;}
+body.dark button.sim-btn { background: var(--green); box-shadow:0 4px 14px #43c784cc;}
+body.dark button.sim-btn:hover { background: var(--blue); box-shadow:0 4px 18px #2176aecc;}
+body.dark footer { border-top:1px solid #444; color:#bbb;}
+/* Chatbot */
+.chat-container { position:fixed; bottom:20px; right:20px; width:350px; height:450px; background:var(--card-bg-light); box-shadow:var(--shadow-light); border-radius:14px; display:flex; flex-direction:column; overflow:hidden; z-index:1000; }
+.chat-header { background:var(--blue); color:white; padding:1rem; display:flex; justify-content:space-between; align-items:center; font-weight:600;}
+.chat-header button { background:none; border:none; color:white; font-size:1.2rem; cursor:pointer;}
+.chat-body { flex-grow:1; padding:1rem; overflow-y:auto; background: var(--bg-light);}
+.chat-input { display:flex; padding:1rem; border-top:1px solid #eee; background: var(--card-bg-light); }
+.chat-input input { flex-grow:1; padding:0.8rem; border:1px solid #ddd; border-radius:20px; margin-right:0.5rem;}
+.chat-input button { background: var(--blue); color:white; border:none; border-radius:20px; padding:0.8rem 1rem; cursor:pointer;}
+.chat-input button:hover { background: var(--green);}
+.chat-message { margin-bottom:0.8rem; padding:0.7rem 1rem; border-radius:15px; max-width:80%; word-wrap:break-word; white-space:pre-line;}
+.chat-message.user { background: var(--blue); color:white; margin-left:auto; border-bottom-right-radius:5px;}
+.chat-message.bot { background:#e0e0e0; color:var(--text-light); margin-right:auto; border-bottom-left-radius:5px;}
+.chat-container.hidden { display:none;}
+.chatbot-toggle-btn { position:fixed; bottom:20px; right:20px; background: var(--green); color:white; border:none; border-radius:50%; width:60px; height:60px; font-size:2rem; display:flex; justify-content:center; align-items:center; cursor:pointer; box-shadow:var(--shadow-dark); z-index:1001;}
+.chatbot-toggle-btn:hover { background: var(--blue);}
+/* Hide dashboard initially */
+#dashboard-content { display: none; }
+/* Added logo styles */
+#simulation-logo-link {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 1100;
+  cursor: pointer;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#simulation-logo-link svg {
+  width: 40px;
+  height: 40px;
+  fill: var(--blue);
+  transition: fill 0.3s;
+}
+#simulation-logo-link:hover svg {
+  fill: var(--green);
+}
+</style>
+</head>
+<body>
+<div class="auth-box-container" id="authContainer">
+  <div class="auth-logo-name">MINDMELD MAVERICKS</div>
+  <div class="auth-box" id="loginBox">
+    <h2>Login</h2>
+    <input type="email" id="loginEmail" placeholder="Email" required>
+    <input type="password" id="loginPassword" placeholder="Password" required>
+    <button id="loginBtn">Login</button>
+    <p>Don't have an account? <a id="showSignup">Sign Up</a></p>
+  </div>
+  <div class="auth-box" id="signupBox" style="display:none;">
+    <h2>Sign Up</h2>
+    <input type="text" id="signupName" placeholder="Full Name" required>
+    <input type="email" id="signupEmail" placeholder="Email" required>
+    <input type="tel" id="signupPhone" placeholder="Phone" required>
+    <input type="password" id="signupPassword" placeholder="Password" required>
+    <button id="signupBtn">Create Account</button>
+    <p>Already have an account? <a id="showLogin">Login</a></p>
+  </div>
+</div>
+<div id="dashboard-content">
+  <header>
+    <div class="logo">MINDMELD MAVERICKS</div>
+    <h1>Microplastics Detection & Tracking</h1>
+    <nav>
+      <ul>
+        <li><a href="#">Dashboard</a></li>
+        <li><a href="#">Data</a></li>
+        <li><a href="#">Reports</a></li>
+      </ul>
+    </nav>
+    <button id="theme-toggle">🌙</button>
+    <!-- Removed logout button from header -->
+    <button id="profile-btn" style="position:absolute; top:1.25rem; right:8rem; background:none; border:none; font-size:1rem; color:white; font-weight:600;">Profile</button>
+  </header>
+  <!-- Real-time Microplastics Alert Banner -->
+  <div id="mp-alert" style="display:none; background:#ffefc7; color:#b25a0e; text-align:center; padding:1rem; font-weight:700;">
+    ⚠️ High Microplastics Detected in Bottled Water!
+  </div>
+  <main>
+    <section class="cards">
+      <article class="card"><h2>Bottled Water</h2><span class="value" id="bottled">94</span><small>Particles Per Liter</small></article>
+      <article class="card"><h2>Tap Water</h2><span class="value" id="tap">5</span><small>Particles Per Liter</small></article>
+      <article class="card"><h2>Filtered Water</h2><span class="value" id="filtered">2</span><small>Particles Per Liter</small></article>
+    </section>
+    <section>
+      <h2 class="section-title">Microplastics Removal Rate</h2>
+      <div class="progress-bar-bg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
+        <div class="progress-bar" id="removalBar">80%</div>
+      </div>
+      <button class="sim-btn" id="simulateBtn">Simulate Filtration</button>
+    </section>
+    <section>
+      <h2 class="section-title">Layer-wise Filtration Performance</h2>
+      <canvas id="layerChart"></canvas>
+    </section>
+    <section>
+      <h2 class="section-title">Water Purifier Level</h2>
+      <canvas id="purifierLevelChart"></canvas>
+    </section>
+    <!-- CSV Download Button -->
+    <section style="text-align:center; margin-top:2rem;">
+      <button id="downloadReportBtn" class="sim-btn">Download Microplastic Report</button>
+    </section>
+    <!-- Feedback Form -->
+    <section style="background:#eaf5ef; margin:2rem auto; max-width:400px; border-radius:14px; padding:1.5rem; text-align:center;">
+      <h3 style="color:#2176ae;">Send Feedback</h3>
+      <textarea id="feedbackMsg" rows="3" placeholder="Your thoughts..." style="width:100%;border-radius:8px;border:1px solid #ccc;margin-bottom:0.7rem;"></textarea>
+      <br/>
+      <button id="feedbackBtn" class="sim-btn">Submit</button>
+      <p id="feedbackStatus" style="margin-top:1rem;color:#21ae59;"></p>
+    </section>
+  </main>
+  <!-- User Profile Modal -->
+  <div id="profileModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; color:#222; padding:2rem 2.5rem; border-radius:16px; box-shadow:0 6px 36px #2176ae33; z-index:1003; min-width:300px; text-align:center;">
+    <h2 style="color:#2176ae;">User Profile</h2>
+    <p id="profileName"></p>
+    <p id="profileEmail"></p>
+    <p id="profilePhone"></p>
+    <button id="closeProfile" style="margin-top:1rem; background:#21ae59; color:white; border:none; border-radius:8px; padding:0.7rem 1.7rem; font-weight:600;">Close</button>
+    <button id="logoutProfileBtn" style="margin-top:1rem; background:#2176ae; color:white; border:none; border-radius:8px; padding:0.7rem 1.7rem; font-weight:600;">Logout</button>
+  </div>
+  <!-- Chatbot UI -->
+  <button class="chatbot-toggle-btn" id="chatbotToggle">💬</button>
+  <div class="chat-container hidden" id="chatContainer">
+    <div class="chat-header"><span>AI Assistant</span><button id="closeChat">&times;</button></div>
+    <div class="chat-body" id="chatBody">
+      <div class="chat-message bot">Hello! 👋 I can answer your questions about microplastics, health, environment, and our filtration system.</div>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Type your message..."/>
+      <button id="sendMessage">Send</button>
+    </div>
+  </div>
+  <footer>&copy; 2025 PureFlow</footer>
+</div>
+
+<!-- Simulation Logo Link at left bottom corner -->
+<a href="https://ppl-ai-code-interpreter-files.s3.amazonaws.com/web/direct-files/fc3c9c7c4a6aa151ba41f18e7e4c1feb/51ea10cf-9f58-4f3d-a054-3a22a958b947/index.html" target="_blank" id="simulation-logo-link" aria-label="Simulation Dashboard Link">
+  <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <!-- Simulation icon shapes -->
+    <circle cx="32" cy="32" r="30" stroke="currentColor" stroke-width="4" fill="none"/>
+    <path d="M32 12 L32 52 M12 32 L52 32" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="8" fill="currentColor" />
+  </svg>
+</a>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Authentication Logic
+const authContainer = document.getElementById("authContainer");
+const loginBox = document.getElementById("loginBox");
+const signupBox = document.getElementById("signupBox");
+const dashboardContent = document.getElementById("dashboard-content");
+document.getElementById("showSignup").onclick = () => {
+  loginBox.style.display = "none"; signupBox.style.display = "block";
+};
+document.getElementById("showLogin").onclick = () => {
+  signupBox.style.display = "none"; loginBox.style.display = "block";
+};
+document.getElementById("signupBtn").onclick = () => {
+  const name = document.getElementById("signupName").value;
+  const email = document.getElementById("signupEmail").value;
+  const phone = document.getElementById("signupPhone").value;
+  const pass = document.getElementById("signupPassword").value;
+  if (name && email && phone && pass) {
+    localStorage.setItem("user", JSON.stringify({ name, email, phone, pass }));
+    alert("Signup successful! Please login.");
+    signupBox.style.display = "none";
+    loginBox.style.display = "block";
+  } else {
+    alert("Please fill all fields");
+  }
+};
+document.getElementById("loginBtn").onclick = () => {
+  const email = document.getElementById("loginEmail").value;
+  const pass = document.getElementById("loginPassword").value;
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (user && user.email === email && user.pass === pass) {
+    alert("Login successful! Welcome to the dashboard.");
+    authContainer.style.display = "none";
+    dashboardContent.style.display = "block";
+  } else {
+    alert("Invalid credentials!");
+  }
+};
+// REMOVED global header logout button logic
+/*
+document.getElementById("logout-btn").onclick = () => {
+  localStorage.removeItem("user");
+  authContainer.style.display = "flex";
+  dashboardContent.style.display = "none";
+  alert("Logged out successfully.");
+};
+*/
+// Chart.js logic
+document.addEventListener("DOMContentLoaded", function() {
+  const ctx = document.getElementById('layerChart').getContext('2d');
+  const layerChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['Activated Carbon','Coconut Fiber','Cotton-Aluminum','Pumice Stone','Root Layer'],
+      datasets:[{
+        label:'Microplastics Removed %',
+        data:[30,50,60,70,80],
+        backgroundColor:['#21ae59','#43c784','#89d8c2','#2176ae','#174575']
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{
+          min:0,
+          max:100,
+          beginAtZero:true,
+          ticks:{
+            callback: v => v + '%'
+          }
+        }
+      }
+    }
+  });
+  const purifierCtx = document.getElementById('purifierLevelChart').getContext('2d');
+  const purifierLevelChart = new Chart(purifierCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Filter Life Remaining', 'Filter Used'],
+      datasets: [{
+        data: [75, 25],
+        backgroundColor: ['#21ae59', '#e0e0e0'],
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'top',
+        },
+        title: {
+          display: true,
+          text: 'Water Purifier Filter Level'
+        }
+      }
+    }
+  });
+  const filtered = document.getElementById('filtered');
+  const removalBar = document.getElementById('removalBar');
+  const simulateBtn = document.getElementById('simulateBtn');
+  simulateBtn.addEventListener('click',()=>{
+    filtered.textContent = "1";
+    removalBar.style.width='85%';
+    removalBar.textContent='85%';
+    layerChart.data.datasets[0].data = [40,60,75,85,85];
+    layerChart.update();
+    checkMicroplasticsAlert();
+  });
+  const themeToggle = document.getElementById('theme-toggle');
+  themeToggle.addEventListener('click', ()=>{
+    document.body.classList.toggle('dark');
+    themeToggle.textContent = document.body.classList.contains('dark') ? "☀️" : "🌙";
+  });
+  themeToggle.textContent = document.body.classList.contains('dark') ? "☀️" : "🌙";
+  // Chatbot Logic
+  const chatbotToggle = document.getElementById('chatbotToggle');
+  const chatContainer = document.getElementById('chatContainer');
+  const closeChat = document.getElementById('closeChat');
+  const chatBody = document.getElementById('chatBody');
+  const chatInput = document.getElementById('chatInput');
+  const sendMessageBtn = document.getElementById('sendMessage');
+  chatbotToggle.addEventListener('click', () => chatContainer.classList.toggle('hidden'));
+  closeChat.addEventListener('click', () => chatContainer.classList.add('hidden'));
+  function addMessage(sender, text) {
+    const div = document.createElement('div');
+    div.classList.add('chat-message', sender);
+    div.textContent = text;
+    chatBody.appendChild(div);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+  function getAIResponse(msg) {
+    msg = msg.toLowerCase().trim();
+    if (["hi","hello","hey","good morning","good afternoon","good evening"].some(g => msg.includes(g))) {
+      return "Hello! 👋 I'm your assistant for everything about microplastics, water safety, and our filtration system.";
+    }
+    if (msg.includes("what are microplastics") || msg.includes("microplastic")) {
+      return "Microplastics are tiny plastic particles <5mm in size.\n• Primary: made intentionally small (microbeads, nurdles, fibers)\n• Secondary: formed when larger plastics break down (bags, bottles, nets, tires).\nThey persist for centuries, spread via air/water/soil, and are even inside humans.";
+    }
+    if (msg.includes("sources") || msg.includes("where do they come from")) {
+      return "Sources:\n✅ Primary (microbeads, nurdles, synthetic fibers)\n✅ Secondary (fragments of bags, bottles, nets, tires).";
+    }
+    if (msg.includes("ingestion") || msg.includes("inhalation") || msg.includes("how do humans")) {
+      return "Humans ingest microplastics through water, food, and seafood. Found in bottled water, tap water, fruits, vegetables, salt, and even the air. We also breathe fibers from clothing and dust.";
+    }
+    if (msg.includes("health") || msg.includes("risk") || msg.includes("impact on humans")) {
+      return "⚠️ Health concerns:\n- Inflammation & tissue damage\n- Chemical exposure (BPA, phthalates, flame retardants)\n- Oxidative stress in cells\n- Immune disruption. \nDetected in blood, lungs, placenta, feces. Long-term effects still uncertain.";
+    }
+    if (msg.includes("environment") || msg.includes("wildlife") || msg.includes("ecosystem")) {
+      return "🌍 Ecosystem impacts:\n- Oceans: fish/turtles eat plastics → blockages, malnutrition, toxins in food chain.\n- Land: birds & soil organisms ingest fibers.\n- Agriculture: plastics in fertilizers & irrigation affect soil.\nThey persist centuries & may transport pathogens or invasive species.";
+    }
+    if (msg.includes("bottled water")) return "🥤 Bottled water ≈ 94 particles per liter.";
+    if (msg.includes("tap water")) return "🚰 Tap water ≈ 4–5 particles per liter.";
+    if (msg.includes("filtered water")) return "✅ Filtered water ≈ 1–2 particles per liter.";
+    if (msg.includes("filtration") || msg.includes("layers") || msg.includes("filter")) {
+      return "Our filter has 5 layers:\n1. Activated carbon\n2. Coconut fiber\n3. Cotton–aluminum\n4. Pumice stone\n5. Root layer 🌱\nRemoves ~80–85% of microplastics & harmful chemicals.";
+    }
+    if (msg.includes("removal") || msg.includes("efficiency") || msg.includes("rate")) {
+      return "Our product removes about 80–85% of microplastics.";
+    }
+    if (msg.includes("cost") || msg.includes("price")) {
+      return "💰 The filtration system costs **5000 INR**.";
+    }
+    if (msg.includes("eis") || msg.includes("electrochemical") || msg.includes("spectroscopy")) {
+      return "⚡ Electrochemical Impedance Spectroscopy (EIS):\n- Setup: 3-electrode MMO (Ti/IrO2, 3.6cm²), Pt wire, Ag/AgCl ref.\n- 50ml beaker with water + Na2SO4\n- FRA diagnostics, 0.1 MHz–1 Hz, 10 mV AC.\nHelps analyze solution resistance & water quality.";
+    }
+    if (msg.includes("ai") || msg.includes("chatbot")) {
+      return "🤖 This AI assistant helps with customer support and explains microplastics, health, environment, and our product.";
+    }
+    if (msg.includes("simulate") || msg.includes("simulation") || msg.includes("stimulator")) {
+      return "🧪 Click 'Simulate Filtration' to see how removal efficiency improves across layers.";
+    }
+    if (msg.includes("help") || msg.includes("support") || msg.includes("contact")) {
+      return "📩 For more details or support, please visit our website’s contact page.";
+    }
+    return "I'm here to answer about microplastics, health risks, environment, filtration, EIS, and product details. Please try asking about one of these topics.";
+  }
+  sendMessageBtn.addEventListener('click', () => {
+    const msg = chatInput.value.trim();
+    if (!msg) return;
+    addMessage('user', msg);
+    chatInput.value = '';
+    addMessage('bot', 'AI is thinking...');
+    setTimeout(() => {
+      chatBody.lastChild.textContent = getAIResponse(msg);
+    }, 500);
+  });
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessageBtn.click();
+  });
+  // Real-time Microplastics Alert
+  const bottled = document.getElementById('bottled');
+  const mpAlert = document.getElementById('mp-alert');
+  function checkMicroplasticsAlert() {
+    if (parseInt(bottled.textContent) > 100) {
+      mpAlert.style.display = 'block';
+    } else {
+      mpAlert.style.display = 'none';
+    }
+  }
+  checkMicroplasticsAlert();
+  bottled.addEventListener('DOMSubtreeModified', checkMicroplasticsAlert);
+  // User Profile Modal
+  const profileBtn = document.getElementById('profile-btn');
+  const profileModal = document.getElementById('profileModal');
+  const closeProfile = document.getElementById('closeProfile');
+  const profileName = document.getElementById('profileName');
+  const profileEmail = document.getElementById('profileEmail');
+  const profilePhone = document.getElementById('profilePhone');
+  profileBtn.addEventListener('click', () => {
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (user) {
+      profileName.textContent = "Name: " + user.name;
+      profileEmail.textContent = "Email: " + user.email;
+      profilePhone.textContent = "Phone: " + user.phone;
+      profileModal.style.display = "block";
+    } else {
+      profileName.textContent = "Not logged in.";
+      profileEmail.textContent = "";
+      profilePhone.textContent = "";
+      profileModal.style.display = "block";
+    }
+  });
+  closeProfile.addEventListener('click', () => profileModal.style.display = "none");
+  // Profile modal logout logic
+  const logoutProfileBtn = document.getElementById('logoutProfileBtn');
+  logoutProfileBtn.addEventListener('click', () => {
+    localStorage.removeItem("user");
+    authContainer.style.display = "flex";
+    dashboardContent.style.display = "none";
+    profileModal.style.display = "none";
+    alert("Logged out successfully.");
+  });
+  // Download Report Button
+  const downloadReportBtn = document.getElementById('downloadReportBtn');
+  downloadReportBtn.addEventListener('click', () => {
+    const bottledVal = document.getElementById('bottled').textContent;
+    const tapVal = document.getElementById('tap').textContent;
+    const filteredVal = document.getElementById('filtered').textContent;
+    const removalRate = removalBar.textContent;
+    const csvContent =
+      "Category,Particles Per Liter\n"
+      +"Bottled Water,"+bottledVal+"\n"
+      +"Tap Water,"+tapVal+"\n"
+      +"Filtered Water,"+filteredVal+"\n\n"
+      +"Removal Rate,"+removalRate+"\n";
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'microplastics_report.csv';
+    link.click();
+  });
+  // Feedback Form Logic
+  document.getElementById('feedbackBtn').onclick = function() {
+    const msg = document.getElementById('feedbackMsg').value.trim();
+    if(msg){
+      document.getElementById('feedbackStatus').textContent = "Thank you for your feedback!";
+      document.getElementById('feedbackMsg').value = "";
+    } else {
+      document.getElementById('feedbackStatus').textContent = "Please type a message.";
+    }
+  };
+});
+</script>
+</body>
+</html>
